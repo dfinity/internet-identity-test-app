@@ -14,8 +14,8 @@ use AlternativeOriginsMode::UncertifiedContent;
 
 mod chat;
 
-// The two endpoints Internet Identity calls to pull a notification's content
-// and report that a channel delivered it.
+// The three endpoints a channel calls to pull a notification's content, report
+// that it showed it, and report that somebody acted on it.
 notifications::endpoints!();
 
 const ALTERNATIVE_ORIGINS_PATH: &str = "/.well-known/ii-alternative-origins";
@@ -60,10 +60,15 @@ fn update_notification_sender(sender: Option<Principal>) {
     notifications::set_sender(sender);
 }
 
-/// The notification library's own delivery metrics, an hour per bucket.
+/// The notification library's own delivery metrics, an hour per bucket, without
+/// `recent_errors`: those hold the recipients and text of messages, and this
+/// query answers anyone.
 #[query]
 fn notification_metrics() -> Metrics {
-    notifications::metrics()
+    Metrics {
+        recent_errors: Vec::new(),
+        ..notifications::metrics()
+    }
 }
 
 /// Returned by [`caller_attributes`].
@@ -291,7 +296,9 @@ pub fn init(arg: Option<InitArg>) {
                 entries: MemoryId::new(0),
                 content: MemoryId::new(1),
                 metrics: MemoryId::new(2),
+                state: MemoryId::new(3),
             },
+            None,
         )
     });
 }

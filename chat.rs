@@ -203,7 +203,7 @@ fn notify(members: &[Principal], author: Principal, sequence: u64, text: &str) {
             *member,
             Notification {
                 title: "New message".to_string(),
-                body: text.to_string(),
+                body: Some(text.to_string()),
                 url: chat_url(),
                 key: Some(key_of(sequence)),
                 ..Default::default()
