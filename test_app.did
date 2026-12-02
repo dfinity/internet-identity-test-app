@@ -83,7 +83,7 @@ type Bucket = record {
 /// What became of the notifications an app labelled with one funnel name.
 type Funnel = record { name: text; counts: Counts };
 
-type Misconfigured = variant { Origin; Sender; NotAuthorizedSender };
+type Misconfigured = variant { Origin; Sender; NotAuthorizedSender; NotListedFrontend };
 
 type MisconfiguredSince = record { why: Misconfigured; since: nat64 };
 
@@ -97,11 +97,27 @@ type NotificationMetrics = record {
     misconfigured: opt MisconfiguredSince;
 };
 
-/// What the notification library serves to Internet Identity on a pull.
+/// A metadata value, as ICRC-3 defines one.
+type Value = variant {
+    Int: int;
+    Map: vec record { text; Value };
+    Nat: nat;
+    Blob: blob;
+    Text: text;
+    Array: vec Value;
+};
+
+/// What the notification library serves a channel on a pull.
 type NotificationContent = record {
     title: text;
-    body: text;
+    /// Absent where the app sent none.
+    body: opt text;
     url: opt text;
+    /// Data for the app's own service worker, never shown by Internet Identity.
+    metadata: opt vec record { text; Value };
+    /// The app dismissed it, so a device woken for it leaves it alone rather
+    /// than showing it.
+    dismissed: bool;
 };
 
 type InitArg = record {
@@ -153,8 +169,11 @@ service : (opt InitArg) -> {
   /// lives. Null goes back to the variable. The frontend chooses which
   /// Internet Identity a test runs against, so the canister has to be told.
   update_notification_sender: (opt principal) -> ();
-  /// Called by Internet Identity, not by a client: the content of a
-  /// notification this canister sent, and the report that one was delivered.
+  /// Called by a channel, Internet Identity or the recipient's own service
+  /// worker, not by a client: the content of a notification this canister
+  /// sent, the report that one was shown, and the report that somebody acted
+  /// on it.
   _internet_identity_notification_content: (nat64) -> (opt NotificationContent) query;
   _internet_identity_notification_received: (nat64) -> ();
+  _internet_identity_notification_opened: (nat64) -> ();
 }
