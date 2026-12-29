@@ -285,6 +285,7 @@ export const mountSessionPanel = (options: {
    * indistinguishable here from one that is not signed in at all.
    */
   appIdentity?: () => Identity | undefined;
+  onNotificationConsent: (granted: boolean) => void;
 }): { log: (message: string) => void } => {
   const entries: string[] = [];
   let lastMessage: string | undefined;
@@ -640,6 +641,7 @@ export const mountSessionPanel = (options: {
     log("notification consent requested");
     const { granted } = await handle.client.requestNotificationConsent();
     setText("notificationConsent", granted ? "yes" : "no");
+    options.onNotificationConsent(granted);
     log(
       granted
         ? "notification consent granted, this browser is registered"

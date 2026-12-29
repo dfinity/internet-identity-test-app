@@ -600,6 +600,7 @@ const init = async () => {
       sessionHandle = handle;
     },
     appIdentity: () => (legacySignIn ? delegationIdentity : undefined),
+    onNotificationConsent: resumeNotifications,
   });
   log("page loaded, session client built");
   if (redirect !== undefined && sessionHandle !== undefined) {
