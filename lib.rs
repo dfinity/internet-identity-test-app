@@ -14,8 +14,8 @@ use AlternativeOriginsMode::UncertifiedContent;
 
 mod chat;
 
-// The two endpoints Internet Identity calls to pull a notification's content
-// and report that a channel delivered it.
+// The three endpoints a channel calls to pull a notification's content, report
+// that it showed it, and report that somebody acted on it.
 notifications::endpoints!();
 
 const ALTERNATIVE_ORIGINS_PATH: &str = "/.well-known/ii-alternative-origins";
@@ -58,6 +58,13 @@ fn whoami() -> Principal {
 #[update]
 fn update_notification_sender(sender: Option<Principal>) {
     notifications::set_sender(sender);
+}
+
+/// The caller turned notifications on, so the pause Internet Identity's refusal
+/// put them in ends.
+#[update]
+fn resume_notifications() {
+    notifications::resume(api::msg_caller());
 }
 
 /// The notification library's own delivery metrics, an hour per bucket.
@@ -291,7 +298,12 @@ pub fn init(arg: Option<InitArg>) {
                 entries: MemoryId::new(0),
                 content: MemoryId::new(1),
                 metrics: MemoryId::new(2),
+                // Memory 3 may hold the state of an unreleased library build,
+                // whose stored notifications this version cannot decode.
+                state: MemoryId::new(4),
+                pauses: MemoryId::new(5),
             },
+            None,
         )
     });
 }

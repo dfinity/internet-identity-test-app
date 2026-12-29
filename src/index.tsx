@@ -207,6 +207,7 @@ const idlFactory = ({ IDL }: { IDL: any }) => {
     opened: IDL.Nat64,
     dropped: IDL.Nat64,
     deferred: IDL.Nat64,
+    paused: IDL.Nat64,
   });
   const Bucket = IDL.Record({
     start: IDL.Nat64,
@@ -223,6 +224,7 @@ const idlFactory = ({ IDL }: { IDL: any }) => {
           Origin: IDL.Null,
           Sender: IDL.Null,
           NotAuthorizedSender: IDL.Null,
+          NotListedFrontend: IDL.Null,
         }),
         since: IDL.Nat64,
       }),
@@ -260,6 +262,7 @@ const idlFactory = ({ IDL }: { IDL: any }) => {
     chat_send: IDL.Func([IDL.Text], [], []),
     chat_room: IDL.Func([], [Room], ["query"]),
     update_notification_sender: IDL.Func([IDL.Opt(IDL.Principal)], [], []),
+    resume_notifications: IDL.Func([], [], []),
     notification_metrics: IDL.Func([], [NotificationMetrics], ["query"]),
   });
 };
@@ -535,6 +538,15 @@ const showNotificationConsent = (granted: boolean | undefined): void => {
   readout.innerText = granted ? "yes" : "no";
 };
 
+const resumeNotifications = (granted: boolean | undefined): void => {
+  if (granted !== true) {
+    return;
+  }
+  void testAppActor()
+    .then((actor) => actor.resume_notifications())
+    .catch(() => undefined);
+};
+
 const renderRedirectIdentity = async (
   handle: SessionClientHandle,
   results: { attributes?: { data: string; signature: string } },
@@ -556,6 +568,7 @@ const renderRedirectIdentity = async (
   if (askNotificationConsentEl.checked) {
     const { granted } = await handle.client.requestNotificationConsent();
     showNotificationConsent(granted);
+    resumeNotifications(granted);
   }
 };
 
@@ -587,6 +600,7 @@ const init = async () => {
       sessionHandle = handle;
     },
     appIdentity: () => (legacySignIn ? delegationIdentity : undefined),
+    onNotificationConsent: resumeNotifications,
   });
   log("page loaded, session client built");
   if (redirect !== undefined && sessionHandle !== undefined) {
@@ -683,6 +697,7 @@ const init = async () => {
       });
       delegationIdentity = result.identity;
       showNotificationConsent(result.notificationConsent);
+      resumeNotifications(result.notificationConsent);
       // `signIn` mints, but the identity can be replaced straight after by a
       // reconcile that holds nothing, and the only other trigger is the page
       // coming back to the foreground. Ask for one now instead.
@@ -1153,6 +1168,7 @@ interface Counts {
   opened: bigint;
   dropped: bigint;
   deferred: bigint;
+  paused: bigint;
 }
 
 const add = (into: Counts, from: Counts): Counts => ({
@@ -1162,6 +1178,7 @@ const add = (into: Counts, from: Counts): Counts => ({
   opened: into.opened + from.opened,
   dropped: into.dropped + from.dropped,
   deferred: into.deferred + from.deferred,
+  paused: into.paused + from.paused,
 });
 
 const NOTHING: Counts = {
@@ -1171,6 +1188,7 @@ const NOTHING: Counts = {
   opened: BigInt(0),
   dropped: BigInt(0),
   deferred: BigInt(0),
+  paused: BigInt(0),
 };
 
 const share = (count: bigint, of: bigint): number =>
@@ -1245,7 +1263,7 @@ const showMetrics = async () => {
     metrics.misconfigured.length > 0
       ? `, misconfigured: ${Object.keys(metrics.misconfigured[0].why)[0]}`
       : "";
-  metricsSummaryEl.innerText = `backlog ${metrics.backlog}, ${buckets.length} hour(s) with traffic${misconfigured}`;
+  metricsSummaryEl.innerText = `backlog ${metrics.backlog}, ${buckets.length} hour(s) with traffic, ${counts.paused} paused send(s)${misconfigured}`;
 };
 
 metricsRefreshBtn.addEventListener("click", () => {

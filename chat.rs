@@ -62,6 +62,7 @@ thread_local! {
 /// it. Returns whoever was evicted to make room.
 #[update]
 pub fn chat_join() -> Option<Principal> {
+    notifications::resume(msg_caller());
     ROOM.with_borrow_mut(|room| join(room, msg_caller(), time()))
 }
 
@@ -203,7 +204,7 @@ fn notify(members: &[Principal], author: Principal, sequence: u64, text: &str) {
             *member,
             Notification {
                 title: "New message".to_string(),
-                body: text.to_string(),
+                body: Some(text.to_string()),
                 url: chat_url(),
                 key: Some(key_of(sequence)),
                 ..Default::default()
