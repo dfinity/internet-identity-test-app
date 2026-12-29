@@ -60,15 +60,17 @@ fn update_notification_sender(sender: Option<Principal>) {
     notifications::set_sender(sender);
 }
 
-/// The notification library's own delivery metrics, an hour per bucket, without
-/// `recent_errors`: those hold the recipients and text of messages, and this
-/// query answers anyone.
+/// The caller turned notifications on, so the pause Internet Identity's refusal
+/// put them in ends.
+#[update]
+fn resume_notifications() {
+    notifications::resume(api::msg_caller());
+}
+
+/// The notification library's own delivery metrics, an hour per bucket.
 #[query]
 fn notification_metrics() -> Metrics {
-    Metrics {
-        recent_errors: Vec::new(),
-        ..notifications::metrics()
-    }
+    notifications::metrics()
 }
 
 /// Returned by [`caller_attributes`].
@@ -296,7 +298,10 @@ pub fn init(arg: Option<InitArg>) {
                 entries: MemoryId::new(0),
                 content: MemoryId::new(1),
                 metrics: MemoryId::new(2),
-                state: MemoryId::new(3),
+                // Memory 3 may hold the state of an unreleased library build,
+                // whose stored notifications this version cannot decode.
+                state: MemoryId::new(4),
+                pauses: MemoryId::new(5),
             },
             None,
         )

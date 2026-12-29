@@ -389,8 +389,9 @@ checksum = "b9e0384b61958566e926dc50660321d12159025e767c18e043daf26b70104c39"
 
 [[package]]
 name = "identity-notifications"
-version = "0.1.2"
-source = "git+https://github.com/dfinity/identity-notifications?rev=005ce1335de025ad93d05f3e3c99c67619203ada#005ce1335de025ad93d05f3e3c99c67619203ada"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "130ad8cdc826a3b3e6694186d3ad881e4d46f4795c4f163d664b8248e8a9572e"
 dependencies = [
  "candid",
  "ic-cdk",

@@ -72,12 +72,47 @@ type Counts = record {
     /// Delay rather than loss: how often Internet Identity asked for one to
     /// come back later.
     deferred: nat64;
+    /// Sends not queued because Internet Identity refused their recipient
+    /// recently: counted here and nowhere else, `queued` included.
+    paused: nat64;
+};
+
+/// Something that stopped or changed a notification.
+type ErrorKind = variant {
+    TitleEmpty;
+    TitleTooLong;
+    TitleCharacters;
+    BodyTooLong;
+    BodyCharacters;
+    UrlInvalid;
+    UrlTooLong;
+    ExpiryTooSoon;
+    ExpiryTooFar;
+    FunnelInvalid;
+    MetadataTooDeep;
+    OverCapacity;
+    AnonymousRecipient;
+    NoSuchRecipient;
+    NoChannel;
+    CallFailed;
+    InternalCanisterError;
+    BatchTooLarge;
+    OriginUnset;
+    SenderUnset;
+    NotAuthorizedSender;
+    NotListedFrontend;
+    ExpiredUnsent;
+    ExpiredUnseen;
+    Evicted;
+    DelayTooLong;
 };
 
 type Bucket = record {
     /// The instant the hour begins, nanoseconds since the epoch.
     start: nat64;
     counts: Counts;
+    /// How often each kind of error happened in this hour. Only the kinds seen.
+    errors: vec record { ErrorKind; nat64 };
 };
 
 /// What became of the notifications an app labelled with one funnel name.
@@ -169,6 +204,9 @@ service : (opt InitArg) -> {
   /// lives. Null goes back to the variable. The frontend chooses which
   /// Internet Identity a test runs against, so the canister has to be told.
   update_notification_sender: (opt principal) -> ();
+  /// Sends to the caller are queued again, after Internet Identity refused
+  /// them as a recipient. Called once they turned notifications on.
+  resume_notifications: () -> ();
   /// Called by a channel, Internet Identity or the recipient's own service
   /// worker, not by a client: the content of a notification this canister
   /// sent, the report that one was shown, and the report that somebody acted
